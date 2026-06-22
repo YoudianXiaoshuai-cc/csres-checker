@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>标准过期查询工具 - 工标网(csres.com)</title>
+    <style>
+        :root {
+            --primary: #4472C4;
+            --primary-dark: #365899;
+            --danger: #DC3545;
+            --success: #28A745;
+            --warning: #FFC107;
+            --bg: #F5F7FA;
+            --card-bg: #FFFFFF;
+            --text: #333333;
+            --text-secondary: #6B7280;
+            --border: #E5E7EB;
+            --radius: 12px;
+            --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1e3a5f 0%, #2d5f8a 100%);
+            color: white;
+            padding: 24px 0;
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+        }
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .header p {
+            font-size: 14px;
+            opacity: 0.85;
+        }
+        .header .badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 32px 20px;
+        }
+
+        /* Card */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 32px;
+            margin-bottom: 24px;
+        }
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-title .icon {
+            font-size: 22px;
+        }
+
+        /* Upload Area */
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 48px 24px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: #FAFBFC;
+        }
+        .upload-area:hover,
+        .upload-area.drag-over {
+            border-color: var(--primary);
+            background: #EEF2FF;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(68,114,196,0.15);
+        }
+        .upload-area .upload-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+        .upload-area .upload-text {
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+        .upload-area .upload-hint {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .upload-area input[type="file"] { display: none; }
+
+        /* File Info */
+        .file-info {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: #EEF2FF;
+            border-radius: 8px;
+            margin-top: 16px;
+        }
+        .file-info.show { display: flex; }
+        .file-info .file-icon {
+            font-size: 32px;
+        }
+        .file-info .file-details {
+            flex: 1;
+        }
+        .file-info .file-name {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .file-info .file-size {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .file-info .remove-btn {
+            background: none;
+            border: none;
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 20px;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+        .file-info .remove-btn:hover { background: #FEE2E2; }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 28px;
+            font-size: 15px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(68,114,196,0.4);
+        }
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        .btn-success:hover:not(:disabled) {
+            background: #218838;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(40,167,69,0.4);
+        }
+        .btn-outline {
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+        .btn-outline:hover:not(:disabled) {
+            background: #EEF2FF;
+        }
+        .btn-lg {
+            padding: 14px 36px;
+            font-size: 16px;
+            border-radius: 10px;
+        }
+        .btn-block {
+            width: 100%;
+        }
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        /* Progress */
+        .progress-section {
+            display: none;
+        }
+        .progress-section.show { display: block; }
+
+        .progress-bar-outer {
+            width: 100%;
+            height: 8px;
+            background: #E5E7EB;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 12px 0;
+        }
+        .progress-bar-inner {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), #6C8DD5);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .progress-current {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Summary */
+        .summary {
+            display: none;
+            gap: 16px;
+            margin-top: 20px;
+        }
+        .summary.show { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+        .summary-item {
+            text-align: center;
+            padding: 20px 16px;
+            border-radius: 10px;
+            background: #F9FAFB;
+            border: 1px solid var(--border);
+        }
+        .summary-item .count {
+            font-size: 32px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        .summary-item .label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+        .summary-item.expired .count { color: var(--danger); }
+        .summary-item.active .count { color: var(--success); }
+        .summary-item.total .count { color: var(--primary); }
+        .summary-item.unknown .count { color: #E67E22; }
+
+        /* Results Table */
+        .results-section {
+            display: none;
+        }
+        .results-section.show { display: block; }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th {
+            background: #F3F4F6;
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 600;
+            white-space: nowrap;
+            border-bottom: 2px solid var(--border);
+        }
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        tr:hover td { background: #FAFBFC; }
+        .status-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-expired { background: #FEE2E2; color: #991B1B; }
+        .status-active { background: #DCFCE7; color: #166534; }
+        .status-unknown { background: #FEF3C7; color: #92400E; }
+
+        /* Error */
+        .error-msg {
+            display: none;
+            padding: 12px 16px;
+            background: #FEE2E2;
+            color: #991B1B;
+            border-radius: 8px;
+            margin-top: 12px;
+            font-size: 14px;
+        }
+        .error-msg.show { display: block; }
+
+        /* Steps */
+        .steps {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+        .step {
+            flex: 1;
+            text-align: center;
+            padding: 12px 8px;
+            background: #F3F4F6;
+            border-radius: 8px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            transition: all 0.3s;
+        }
+        .step .step-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #D1D5DB;
+            color: white;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .step.active {
+            background: #EEF2FF;
+            color: var(--primary);
+        }
+        .step.active .step-num { background: var(--primary); }
+        .step.done {
+            background: #DCFCE7;
+            color: #166534;
+        }
+        .step.done .step-num { background: var(--success); }
+
+        /* Loading Spinner */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .card { padding: 20px; }
+            .header h1 { font-size: 22px; }
+            .upload-area { padding: 32px 16px; }
+            .summary.show { grid-template-columns: repeat(2, 1fr); }
+            .btn-group { flex-direction: column; }
+            .btn-block-mobile { width: 100%; }
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-lg);
+            padding: 32px;
+            width: 90%;
+            max-width: 520px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal h3 { font-size: 18px; margin-bottom: 16px; }
+        .modal label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .modal textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 13px;
+            font-family: monospace;
+            resize: vertical;
+            min-height: 80px;
+        }
+        .modal .hint {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+            line-height: 1.5;
+        }
+        .modal .btn-group { margin-top: 16px; }
+        .modal .status-msg {
+            font-size: 13px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-top: 12px;
+            display: none;
+        }
+        .modal .status-msg.show { display: block; }
+        .modal .status-msg.success { background: #DCFCE7; color: #166534; }
+        .modal .status-msg.error { background: #FEE2E2; color: #991B1B; }
+        .modal .status-msg.info { background: #EEF2FF; color: #365899; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📋 标准过期查询工具</h1>
+        <p>上传 Excel，自动查询工标网(csres.com)标准状态</p>
+        <span class="badge">🔗 数据来源：www.csres.com 工标网</span>
+        <div style="margin-top:12px;">
+            <button style="background:rgba(255,255,255,0.15);color:white;border:1px solid rgba(255,255,255,0.3);padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;" id="cookieSettingsBtn">⚙️ Cookie 设置</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Steps -->
+        <div class="steps" id="steps">
+            <div class="step active" id="step1">
+                <div class="step-num">1</div>
+                上传文件
+            </div>
+            <div class="step" id="step2">
+                <div class="step-num">2</div>
+                自动查询
+            </div>
+            <div class="step" id="step3">
+                <div class="step-num">3</div>
+                下载结果
+            </div>
+        </div>
+
+        <!-- Upload Card -->
+        <div class="card" id="uploadCard">
+            <div class="card-title">
+                <span class="icon">📁</span> 上传 Excel 文件
+            </div>
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📤</div>
+                <div class="upload-text">点击上传或拖拽 Excel 文件到此处</div>
+                <div class="upload-hint">支持 .xlsx / .xls 格式，文件需包含"标准编号"列</div>
+                <input type="file" id="fileInput" accept=".xlsx,.xls">
+            </div>
+            <div class="file-info" id="fileInfo">
+                <span class="file-icon">📄</span>
+                <div class="file-details">
+                    <div class="file-name" id="fileName"></div>
+                    <div class="file-size" id="fileSize"></div>
+                </div>
+                <button class="remove-btn" id="removeFile" title="移除文件">✕</button>
+            </div>
+            <div class="error-msg" id="uploadError"></div>
+            <div class="btn-group">
+                <button class="btn btn-primary btn-lg" id="startBtn" disabled>
+                    🚀 开始查询
+                </button>
+                <button class="btn btn-outline" id="resetBtn" style="display:none;">
+                    🔄 重新上传
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress Card -->
+        <div class="card progress-section" id="progressCard">
+            <div class="card-title">
+                <span class="icon">⏳</span> 查询进度
+            </div>
+            <div class="progress-bar-outer">
+                <div class="progress-bar-inner" id="progressBar"></div>
+            </div>
+            <div class="progress-text">
+                <span id="progressCount">0 / 0</span>
+                <span id="progressPercent">0%</span>
+            </div>
+            <div class="progress-current" id="progressCurrent"></div>
+        </div>
+
+        <!-- Summary Card -->
+        <div class="card results-section" id="summaryCard">
+            <div class="card-title">
+                <span class="icon">📊</span> 查询结果汇总
+            </div>
+            <div class="summary" id="summaryContainer">
+                <div class="summary-item total">
+                    <div class="count" id="countTotal">0</div>
+                    <div class="label">查询总数</div>
+                </div>
+                <div class="summary-item active">
+                    <div class="count" id="countActive">0</div>
+                    <div class="label">现行有效</div>
+                </div>
+                <div class="summary-item expired">
+                    <div class="count" id="countExpired">0</div>
+                    <div class="label">已过期/废止</div>
+                </div>
+                <div class="summary-item unknown">
+                    <div class="count" id="countUnknown">0</div>
+                    <div class="label">查询异常</div>
+                </div>
+            </div>
+            <div class="btn-group">
+                <a class="btn btn-success btn-lg" id="downloadBtn" href="#" download>
+                    📥 下载标注后的 Excel
+                </a>
+                <button class="btn btn-outline" id="newQueryBtn">
+                    🔄 开始新的查询
+                </button>
+            </div>
+        </div>
+
+        <!-- Live Results Table -->
+        <div class="card results-section" id="liveResultCard">
+            <div class="card-title">
+                <span class="icon">📋</span> 实时查询结果 <span id="liveCount" style="font-size:14px;color:#6B7280;"></span>
+            </div>
+            <div class="table-wrapper" style="max-height:500px;overflow:auto;">
+                <table style="min-width:1200px;">
+                    <thead>
+                        <tr>
+                            <th style="position:sticky;top:0;background:#F3F4F6;">#</th>
+                            <th style="position:sticky;top:0;background:#F3F4F6;">标准编号</th>
+                            <th style="position:sticky;top:0;background:#F3F4F6;">标准名称</th>
+                            <th style="position:sticky;top:0;background:#F3F4F6;">发布日期</th>
+                            <th style="position:sticky;top:0;background:#F3F4F6;">实施日期</th>
+                            <th style="position:sticky;top:0;background:#F3F4F6;">标准状态</th>
+                            <th style="position:sticky;top:0;background:#F3F4F6;">替代标准编号</th>
+                            <th style="position:sticky;top:0;background:#F3F4F6;">替代标准名称</th>
+                            <th style="position:sticky;top:0;background:#F3F4F6;">替代标准发布日期</th>
+                            <th style="position:sticky;top:0;background:#F3F4F6;">替代标准实施日期</th>
+                            <th style="position:sticky;top:0;background:#F3F4F6;">查询备注</th>
+                        </tr>
+                    </thead>
+                    <tbody id="liveTableBody">
+                        <tr><td colspan="11" style="text-align:center;color:#999;">等待查询结果...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cookie 设置弹窗 -->
+    <div class="modal-overlay" id="cookieModalOverlay">
+        <div class="modal">
+            <h3>⚙️ csres.com Cookie 设置</h3>
+            <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px;">
+                配置你在 <a href="http://www.csres.com/" target="_blank">工标网(csres.com)</a> 的登录 Cookie，
+                免费注册后可浏览200页/天，未配置时查询功能受限。
+            </p>
+            <label for="cookieInput">Cookie 内容</label>
+            <textarea id="cookieInput" placeholder="粘贴从浏览器复制的 Cookie，格式如：&#10;JSESSIONID=xxxxxxxx; cCount2026621=1; source=www.csres.com"></textarea>
+            <div class="hint">
+                💡 <strong>如何获取？</strong> 登录 csres.com 后，按 F12 打开开发者工具 →
+                Application (应用程序) → Cookies → 找到 JSESSIONID，复制完整的 Cookie 字符串。<br>
+                也可以设置环境变量 <code>CSRES_COOKIE</code>（推荐用于部署环境）。
+            </div>
+            <div class="status-msg" id="cookieStatusMsg"></div>
+            <div class="btn-group">
+                <button class="btn btn-primary" id="cookieSaveBtn">💾 保存 Cookie</button>
+                <button class="btn btn-outline" id="cookieClearBtn">🗑 清除 Cookie</button>
+                <button class="btn btn-outline" id="cookieCloseBtn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>数据来源于工标网 (www.csres.com)，仅供参考。正式场合请以官方公告为准。</p>
+    </div>
+
+    <script>
+    (function() {
+        // DOM 元素
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const removeFile = document.getElementById('removeFile');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const uploadError = document.getElementById('uploadError');
+        const progressCard = document.getElementById('progressCard');
+        const summaryCard = document.getElementById('summaryCard');
+        const expiredCard = document.getElementById('expiredCard');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const newQueryBtn = document.getElementById('newQueryBtn');
+        const steps = document.getElementById('steps').children;
+
+        let selectedFile = null;
+        let taskId = null;
+        let query_progress_cache = {};  // SSE 最新数据缓存
+
+        // 格式化文件大小
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        // 显示错误
+        function showError(msg) {
+            uploadError.textContent = msg;
+            uploadError.classList.add('show');
+            setTimeout(() => uploadError.classList.remove('show'), 5000);
+        }
+
+        // 设置步骤
+        function setStep(activeIdx) {
+            for (let i = 0; i < steps.length; i++) {
+                steps[i].classList.remove('active', 'done');
+                if (i < activeIdx - 1) steps[i].classList.add('done');
+                if (i === activeIdx - 1) steps[i].classList.add('active');
+            }
+        }
+
+        // 文件选择
+        function selectFile(file) {
+            if (!file) return;
+
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (!['xlsx', 'xls'].includes(ext)) {
+                showError('仅支持 .xlsx 或 .xls 格式的 Excel 文件');
+                return;
+            }
+
+            selectedFile = file;
+            fileName.textContent = file.name;
+            fileSize.textContent = formatSize(file.size);
+            fileInfo.classList.add('show');
+            startBtn.disabled = false;
+            resetBtn.style.display = 'inline-flex';
+            uploadError.classList.remove('show');
+            setStep(1);
+        }
+
+        // 移除文件
+        function clearFile() {
+            selectedFile = null;
+            fileInput.value = '';
+            fileInfo.classList.remove('show');
+            startBtn.disabled = true;
+            resetBtn.style.display = 'none';
+            uploadError.classList.remove('show');
+            setStep(1);
+        }
+
+        // 事件监听
+        uploadArea.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => selectFile(e.target.files[0]));
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('drag-over');
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('drag-over');
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('drag-over');
+            selectFile(e.dataTransfer.files[0]);
+        });
+
+        removeFile.addEventListener('click', (e) => {
+            e.stopPropagation();
+            clearFile();
+        });
+        resetBtn.addEventListener('click', clearFile);
+        newQueryBtn.addEventListener('click', () => {
+            clearFile();
+            progressCard.classList.remove('show');
+            summaryCard.classList.remove('show');
+            expiredCard.classList.remove('show');
+            document.getElementById('summaryContainer').classList.remove('show');
+            taskId = null;
+        });
+
+        // 开始查询
+        startBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            // 准备 UI
+            startBtn.disabled = true;
+            startBtn.innerHTML = '<span class="spinner"></span> 上传中...';
+            uploadError.classList.remove('show');
+            setStep(2);
+
+            // 上传文件
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            try {
+                const resp = await fetch('/upload', { method: 'POST', body: formData });
+                const data = await resp.json();
+
+                if (!resp.ok) {
+                    throw new Error(data.error || '上传失败');
+                }
+
+                taskId = data.task_id;
+
+                // 显示进度
+                progressCard.classList.add('show');
+                startBtn.innerHTML = '<span class="spinner"></span> 查询中...';
+
+                // 监听进度
+                listenProgress(taskId);
+
+            } catch (err) {
+                showError(err.message);
+                startBtn.disabled = false;
+                startBtn.innerHTML = '🚀 开始查询';
+                setStep(1);
+            }
+        });
+
+        // SSE 监听进度
+        function listenProgress(taskId) {
+            const evtSource = new EventSource('/progress/' + taskId);
+            const progressBar = document.getElementById('progressBar');
+            const progressCount = document.getElementById('progressCount');
+            const progressPercent = document.getElementById('progressPercent');
+            const progressCurrent = document.getElementById('progressCurrent');
+
+            evtSource.onmessage = function(event) {
+                const info = JSON.parse(event.data);
+                query_progress_cache = info;
+                const { total, completed, status, current, results } = info;
+
+                // 更新进度条
+                const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+                progressBar.style.width = pct + '%';
+                progressCount.textContent = completed + ' / ' + total;
+                progressPercent.textContent = pct + '%';
+                progressCurrent.textContent = current ? '正在查询: ' + current : '';
+
+                // 边查询边显示表格
+                if (results && results.length > 0) {
+                    renderLiveTable(results, total);
+                }
+
+                if (status === 'completed') {
+                    evtSource.close();
+                    onQueryComplete(info);
+                } else if (status === 'error') {
+                    evtSource.close();
+                    showError(info.error || '查询过程中出现错误');
+                    startBtn.disabled = false;
+                    startBtn.innerHTML = '🚀 开始查询';
+                    setStep(1);
+                }
+            };
+
+            evtSource.onerror = function() {
+                // SSE 流结束时也会触发 error 事件
+                // 检查任务是否已完成
+                const info = query_progress_cache || {};
+                if (info.status === 'completed' || info.status === 'error') {
+                    evtSource.close();
+                }
+                // 否则可能是连接中断，保持连接让浏览器重试
+            };
+        }
+
+        // 实时渲染查询结果表格
+        function renderLiveTable(results, total) {
+            const card = document.getElementById('liveResultCard');
+            const tbody = document.getElementById('liveTableBody');
+            const countEl = document.getElementById('liveCount');
+            card.classList.add('show');
+            countEl.textContent = '(' + results.length + '/' + total + ')';
+
+            // 统计
+            let activeCount = 0, expiredCount = 0, unknownCount = 0;
+            const expiredStatuses = ['已废止', '已被替代', '已过期', '有更新版本', '部分废止', '被代替', '即将过期'];
+            const activeStatuses = ['现行有效', '即将实施'];
+
+            let rowsHtml = '';
+            results.forEach((r, idx) => {
+                const status = r.status || '查询中';
+                if (expiredStatuses.includes(status)) expiredCount++;
+                else if (activeStatuses.includes(status)) activeCount++;
+                else unknownCount++;
+
+                let statusClass = 'status-unknown';
+                if (expiredStatuses.includes(status)) statusClass = 'status-expired';
+                else if (activeStatuses.includes(status)) statusClass = 'status-active';
+
+                let rowBg = '';
+                if (expiredStatuses.includes(status)) rowBg = 'background:#FFF5F5;';
+                else if (status === '被限流' || status === '查询出错') rowBg = 'background:#FFFBE6;';
+
+                rowsHtml += `
+                    <tr style="${rowBg}">
+                        <td>${idx + 1}</td>
+                        <td><strong>${escapeHtml(r.number || '-')}</strong></td>
+                        <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(r.name || '')}">${escapeHtml(r.name || '-')}</td>
+                        <td>${escapeHtml(r.publish_date || '-')}</td>
+                        <td>${escapeHtml(r.implement_date || '-')}</td>
+                        <td><span class="status-badge ${statusClass}">${escapeHtml(status)}</span></td>
+                        <td><strong>${escapeHtml(r.replace_std_number || '-')}</strong></td>
+                        <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(r.replace_std_name || '')}">${escapeHtml(r.replace_std_name || '-')}</td>
+                        <td>${escapeHtml(r.replace_std_publish_date || '-')}</td>
+                        <td>${escapeHtml(r.replace_std_date || '-')}</td>
+                        <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(r.note || '')}">${escapeHtml(r.note || '-')}</td>
+                    </tr>`;
+            });
+
+            // 更新汇总数字
+            document.getElementById('countTotal').textContent = results.length;
+            document.getElementById('countActive').textContent = activeCount;
+            document.getElementById('countExpired').textContent = expiredCount;
+            document.getElementById('countUnknown').textContent = unknownCount;
+
+            tbody.innerHTML = rowsHtml;
+        }
+
+        // 查询完成
+        function onQueryComplete(info) {
+            setStep(3);
+            startBtn.style.display = 'none';
+            resetBtn.style.display = 'none';
+
+            // 最终渲染（用完整 results）
+            if (info.results && info.results.length > 0) {
+                renderLiveTable(info.results, info.results.length);
+            }
+
+            // 显示汇总
+            document.getElementById('summaryContainer').classList.add('show');
+            summaryCard.classList.add('show');
+
+            // 设置下载链接
+            if (info.result_file) {
+                downloadBtn.href = '/download/' + info.result_file;
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ======= Cookie 设置弹窗 =======
+        const cookieModalOverlay = document.getElementById('cookieModalOverlay');
+        const cookieInput = document.getElementById('cookieInput');
+        const cookieStatusMsg = document.getElementById('cookieStatusMsg');
+        const cookieSaveBtn = document.getElementById('cookieSaveBtn');
+        const cookieClearBtn = document.getElementById('cookieClearBtn');
+        const cookieCloseBtn = document.getElementById('cookieCloseBtn');
+        const cookieSettingsBtn = document.getElementById('cookieSettingsBtn');
+
+        function showCookieStatus(msg, type) {
+            cookieStatusMsg.textContent = msg;
+            cookieStatusMsg.className = 'status-msg ' + type + ' show';
+            setTimeout(() => cookieStatusMsg.classList.remove('show'), 4000);
+        }
+
+        async function loadCookieStatus() {
+            try {
+                const resp = await fetch('/api/cookie/status');
+                const data = await resp.json();
+                if (data.configured) {
+                    cookieInput.placeholder = '（已配置，内容已隐藏）';
+                }
+            } catch (e) {
+                // ignore
+            }
+        }
+
+        cookieSettingsBtn.addEventListener('click', () => {
+            cookieModalOverlay.classList.add('show');
+            loadCookieStatus();
+        });
+
+        cookieCloseBtn.addEventListener('click', () => {
+            cookieModalOverlay.classList.remove('show');
+        });
+
+        cookieModalOverlay.addEventListener('click', (e) => {
+            if (e.target === cookieModalOverlay) {
+                cookieModalOverlay.classList.remove('show');
+            }
+        });
+
+        cookieSaveBtn.addEventListener('click', async () => {
+            const cookie = cookieInput.value.trim();
+            if (!cookie) {
+                showCookieStatus('请输入 Cookie 内容', 'error');
+                return;
+            }
+
+            cookieSaveBtn.disabled = true;
+            cookieSaveBtn.innerHTML = '<span class="spinner"></span> 保存中...';
+
+            try {
+                const resp = await fetch('/api/cookie', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cookie }),
+                });
+                const data = await resp.json();
+                if (resp.ok) {
+                    showCookieStatus('✅ Cookie 已保存成功！', 'success');
+                    cookieInput.value = '';
+                    cookieInput.placeholder = '（已配置，内容已隐藏）';
+                } else {
+                    showCookieStatus('❌ ' + (data.error || '保存失败'), 'error');
+                }
+            } catch (e) {
+                showCookieStatus('❌ 网络错误，请重试', 'error');
+            } finally {
+                cookieSaveBtn.disabled = false;
+                cookieSaveBtn.innerHTML = '💾 保存 Cookie';
+            }
+        });
+
+        cookieClearBtn.addEventListener('click', async () => {
+            if (!confirm('确定要清除已保存的 Cookie 吗？清除后查询功能可能受限。')) return;
+
+            cookieClearBtn.disabled = true;
+            try {
+                const resp = await fetch('/api/cookie', { method: 'DELETE' });
+                const data = await resp.json();
+                if (resp.ok) {
+                    showCookieStatus('🗑 Cookie 已清除', 'info');
+                    cookieInput.placeholder = '粘贴从浏览器复制的 Cookie...';
+                    cookieInput.value = '';
+                } else {
+                    showCookieStatus('❌ 清除失败', 'error');
+                }
+            } catch (e) {
+                showCookieStatus('❌ 网络错误', 'error');
+            } finally {
+                cookieClearBtn.disabled = false;
+            }
+        });
+    })();
+    </script>
+</body>
+</html>
